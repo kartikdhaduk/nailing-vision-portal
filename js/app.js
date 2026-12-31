@@ -1,6 +1,6 @@
 import { github, rawUrl } from './github.js';
 import { prepare } from './photo.js';
-import { renderPage, hoursText, DAYS, timeText } from './render.js';
+import { renderPage, hoursText, DAYS, timeText } from './render.js?v=2';
 const $ = (s, r = document) => r.querySelector(s), KEY = 'nv-portal-key', copy = (o) => JSON.parse(JSON.stringify(o)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e && k !== 'list' ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids); return e; };
 const svg = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; };
@@ -78,15 +78,15 @@ function drawHours() {
 function drawWorks() {
   const L = now.works;
   $('[data-works]').replaceChildren(...L.map((w, i) => el('li', {}, el('div', { className: 'pic' }, el('img', { src: picture(w.src), alt: w.alt || w.name, loading: 'lazy' })),
-    field('Name', w.name, (v) => { w.name = v; }, { needed: true, max: 50, placeholder: 'Rose cat eye' }),
+    field('Name', w.name, (v) => { w.name = v; }, { max: 50, placeholder: 'Optional' }),
     el('div', { className: 'tools' }, button('Move earlier', 'left', () => move(L, i, -1, drawWorks, '[data-works]', 'Move earlier'), i === 0), button('Remove', 'bin', () => remove(L, i, drawWorks, w.name || 'Photo'), L.length === 1), button('Move later', 'right', () => move(L, i, 1, drawWorks, '[data-works]', 'Move later'), i === L.length - 1)))));
 }
 $('[data-add-works]').addEventListener('change', async (e) => {
   const input = e.target, files = [...input.files], label = input.nextElementSibling, on = now, added = [], bad = []; if (!files.length) return; input.disabled = true;
   for (const [i, f] of files.entries()) { label.textContent = files.length > 1 ? `Preparing ${i + 1} of ${files.length}` : 'Preparing'; try { const p = await prepare(f); fresh.set(p.src, p); added.push({ name: '', src: p.src, width: p.width, height: p.height }); } catch (err) { bad.push(err.message); } }
   input.value = ''; input.disabled = false; label.textContent = 'Add photos'; if (now !== on) return;
-  if (added.length) { now.works.unshift(...added); drawWorks(); changed(); const first = $('[data-works] input'); first.closest('li').scrollIntoView({ block: 'center' }); first.focus({ preventScroll: true }); }
-  if (bad.length) say(bad[0]); else say(added.length > 1 ? `${added.length} photos added at the front. Give each one a name.` : 'Photo added at the front. Give it a name.');
+  if (added.length) { now.works.unshift(...added); drawWorks(); changed(); const first = $('[data-works] input'); first.closest('li').scrollIntoView({ block: 'center' }); }
+  if (bad.length) say(bad[0]); else say(added.length > 1 ? `${added.length} photos added at the front.` : 'Photo added at the front.');
 });
 
 /* publish */
@@ -98,7 +98,7 @@ function problem() {
   const S = now.services, blank = (o, ...k) => k.some((x) => !o[x].trim());
   if (S.some((s) => blank(s, 'name', 'price'))) return ['Every service needs a name and a price.', '#services']; const names = S.map((s) => s.name.trim().toLowerCase());
   if (new Set(names).size < names.length) return ['Two services have the same name. Change one of them.', '#services']; if (!S.some((s) => s.photo)) return ['At least one service needs a photo.', '#services'];
-  if (hoursError()) return [hoursError(), '#hours']; if (now.works.some((w) => blank(w, 'name'))) return ['Every photo in My works needs a name.', '#works'];
+  if (hoursError()) return [hoursError(), '#hours'];
 }
 discard.addEventListener('click', () => { if (!confirm('Discard every change since the last publish?')) return; now = copy(base); checked = false; fresh.clear(); uploaded.clear(); toast.replaceChildren(); draw(); });
 pub.addEventListener('click', async () => {

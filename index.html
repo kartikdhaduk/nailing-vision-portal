@@ -10,7 +10,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: https://raw.githubusercontent.com; connect-src https://api.github.com https://nailingvision.com; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="img/icon.png">
 <link rel="stylesheet" href="css/portal.css?v=1">
-<script type="module" src="js/app.js?v=1"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </head>
 <body>
 <noscript>This page needs JavaScript.</noscript>
@@ -52,7 +52,7 @@
       <fieldset class="days"><legend>Open on</legend><div data-days></div></fieldset>
       <div class="times"><label class="field"><span>Opens</span><select data-open></select></label><label class="field"><span>Closes</span><select data-close></select></label></div>
       <p class="error" data-hours-error role="alert"></p></section>
-    <section id="works"><div class="head"><div><h2>My works</h2><p>Shown in this order, cropped as you see here. A tap on the site opens the full photo.</p></div><label class="btn btn--line file"><input type="file" accept="image/jpeg,image/png,image/webp" multiple data-add-works><span>Add photos</span></label></div>
+    <section id="works"><div class="head"><div><h2>My works</h2><p>Shown in this order, cropped as you see here. A tap on the site opens the full photo. Names are optional.</p></div><label class="btn btn--line file"><input type="file" accept="image/jpeg,image/png,image/webp" multiple data-add-works><span>Add photos</span></label></div>
       <ul class="works" data-works></ul></section>
   </main>
   <div class="publish" data-publish-bar role="region" aria-label="Publish"><div class="in"><p data-status role="status"></p><div><button type="button" class="btn btn--line" data-discard>Discard</button><button type="button" class="btn" data-publish>Publish</button></div></div></div>
