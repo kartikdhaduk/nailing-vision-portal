@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nailing Vision portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fbfafd">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: https://raw.githubusercontent.com; connect-src https://api.github.com https://nailingvision.com; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="css/portal.css?v=1">
+<script type="module" src="js/app.js?v=1"></script>
+</head>
+<body>
+<noscript>This page needs JavaScript.</noscript>
+
+<main class="lock" data-lock hidden>
+  <img class="logo" src="img/logo.webp" alt="Nailing Vision">
+  <h1>Portal</h1>
+  <p>Change services, prices, hours and photos on nailingvision.com.</p>
+  <form data-key-form>
+    <input class="vh" type="text" name="username" autocomplete="username" value="nailing-vision-portal" tabindex="-1" aria-hidden="true" readonly>
+    <label class="field"><span>Access key</span><input type="password" name="key" autocomplete="current-password" autocapitalize="off" spellcheck="false" required></label>
+    <label class="check"><input type="checkbox" name="keep" checked><span>Stay signed in on this device</span></label>
+    <button class="btn" type="submit">Open the portal</button>
+    <p class="error" data-key-error role="alert"></p>
+  </form>
+  <details>
+    <summary>How to get an access key</summary>
+    <p>You do this once. The key is like a password that can only change this one website.</p>
+    <ol>
+      <li><a href="https://github.com/settings/personal-access-tokens/new?name=Nailing+Vision+portal&amp;description=Edits+nailingvision.com&amp;expires_in=366&amp;contents=write" target="_blank" rel="noopener">Open the key page on GitHub</a> and sign in. The name and permission are already filled in.</li>
+      <li>Under Repository access, choose “Only select repositories”, then pick <b>nailingvision.com</b>.</li>
+      <li>Under Permissions, check that Contents says “Read and write”.</li>
+      <li>Press Generate token, copy the key and paste it above.</li>
+    </ol>
+    <p>Keep it private. If it is ever lost, delete it on GitHub and make a new one. A key lasts up to a year.</p>
+  </details>
+</main>
+
+<div data-app hidden>
+  <header class="bar"><div class="in">
+    <img class="logo" src="img/logo.webp" alt="Nailing Vision">
+    <nav aria-label="Sections"><a href="#services">Services</a><a href="#hours">Hours</a><a href="#works">My works</a></nav>
+    <div class="bar__end"><a href="https://nailingvision.com/" target="_blank" rel="noopener">View site</a><button type="button" data-out>Sign out</button></div>
+  </div></header>
+  <main class="in" data-main>
+    <section id="services"><div class="head"><div><h1>Services</h1><p>These also fill the Service list in the booking form.</p></div><button class="btn btn--line" type="button" data-add-service>Add a service</button></div>
+      <ul class="services" data-services></ul></section>
+    <section id="hours"><div class="head"><div><h2>Hours</h2><p>On the site: <span data-hours-text></span></p></div></div>
+      <fieldset class="days"><legend>Open on</legend><div data-days></div></fieldset>
+      <div class="times"><label class="field"><span>Opens</span><select data-open></select></label><label class="field"><span>Closes</span><select data-close></select></label></div>
+      <p class="error" data-hours-error role="alert"></p></section>
+    <section id="works"><div class="head"><div><h2>My works</h2><p>Shown in this order, cropped as you see here. A tap on the site opens the full photo.</p></div><label class="btn btn--line file"><input type="file" accept="image/jpeg,image/png,image/webp" multiple data-add-works><span>Add photos</span></label></div>
+      <ul class="works" data-works></ul></section>
+  </main>
+  <div class="publish" data-publish-bar role="region" aria-label="Publish"><div class="in"><p data-status role="status"></p><div><button type="button" class="btn btn--line" data-discard>Discard</button><button type="button" class="btn" data-publish>Publish</button></div></div></div>
+</div>
+
+<dialog data-picker aria-labelledby="picker-title"><div class="head"><h2 id="picker-title">Choose a photo</h2><button type="button" class="btn btn--line" data-picker-close>Cancel</button></div>
+  <label class="btn file"><input type="file" accept="image/jpeg,image/png,image/webp" data-picker-file><span>Upload a new photo</span></label>
+  <p class="error" data-picker-error role="alert"></p>
+  <ul class="picker" data-picker-list></ul></dialog>
+<div class="toast" data-toast role="status"></div>
+</body>
+</html>
