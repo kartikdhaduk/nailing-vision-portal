@@ -1,5 +1,6 @@
 import { github, rawUrl } from './github.js';
 import { prepare } from './photo.js';
+import { nameFor, onProgress } from './look.js';
 import { renderPage, hoursText, DAYS, timeText } from './render.js?v=2';
 const $ = (s, r = document) => r.querySelector(s), KEY = 'nv-portal-key', copy = (o) => JSON.parse(JSON.stringify(o)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e && k !== 'list' ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids); return e; };
@@ -74,18 +75,37 @@ function drawHours() {
   for (const k of ['open', 'close']) { const s = $(`[data-${k}]`), all = times.includes(now.hours[k]) ? times : [...times, now.hours[k]].sort(); s.replaceChildren(...all.map((t) => el('option', { value: t, textContent: timeText(t) }))); s.value = now.hours[k]; s.onchange = () => { now.hours[k] = s.value; hoursLine(); changed(); }; } hoursLine();
 }
 
+/* names from the AI: only for photos without one, and never over something typed */
+const naming = $('[data-naming]'), nameAll = $('[data-name-all]'), inputs = new WeakMap(); let queue = [], running = false, warned = false;
+const blankWorks = () => now.works.filter((w) => !w.name.trim());
+const offer = () => { nameAll.hidden = running || !blankWorks().length; };
+onProgress((p) => { naming.textContent = p < 1 ? `Getting the naming AI ready, ${Math.round(p * 100)}%. This happens only once on this device.` : 'Starting the naming AI.'; });
+async function suggest(list) {
+  queue.push(...list.filter((w) => !queue.includes(w))); if (running) return; running = true; offer(); let done = 0, unsure = 0, failed = false; naming.textContent = 'Starting the naming AI.';
+  while (queue.length) {
+    const w = queue.shift(); if (!now.works.includes(w) || w.name.trim()) continue; let name = '';
+    try { name = await nameFor(picture(w.src)); } catch { failed = true; queue = []; break; }
+    if (!now.works.includes(w) || busy) continue; if (!w.name.trim()) { if (name) { w.name = name; const i = inputs.get(w); if (i) i.value = name; done++; changed(); } else unsure++; }
+    if (queue.length) naming.textContent = `Naming photos, ${queue.length} to go.`;
+  }
+  running = false; warned = false; offer();
+  naming.textContent = failed ? 'The naming AI could not load. Names are optional, so you can still publish.' : [done && `${done === 1 ? '1 name' : `${done} names`} suggested. Check them before you publish.`, unsure && `${unsure === 1 ? '1 photo' : `${unsure} photos`} left without a name.`].filter(Boolean).join(' ');
+}
+nameAll.addEventListener('click', () => suggest(blankWorks()));
+
 /* my works */
 function drawWorks() {
   const L = now.works;
-  $('[data-works]').replaceChildren(...L.map((w, i) => el('li', {}, el('div', { className: 'pic' }, el('img', { src: picture(w.src), alt: w.alt || w.name, loading: 'lazy' })),
-    field('Name', w.name, (v) => { w.name = v; }, { max: 50, placeholder: 'Optional' }),
-    el('div', { className: 'tools' }, button('Move earlier', 'left', () => move(L, i, -1, drawWorks, '[data-works]', 'Move earlier'), i === 0), button('Remove', 'bin', () => remove(L, i, drawWorks, w.name || 'Photo'), L.length === 1), button('Move later', 'right', () => move(L, i, 1, drawWorks, '[data-works]', 'Move later'), i === L.length - 1)))));
+  $('[data-works]').replaceChildren(...L.map((w, i) => { const named = field('Name', w.name, (v) => { w.name = v; offer(); }, { max: 50, placeholder: 'Optional' }); inputs.set(w, $('input', named)); return el('li', {}, el('div', { className: 'pic' }, el('img', { src: picture(w.src), alt: w.alt || w.name, loading: 'lazy' })),
+    named,
+    el('div', { className: 'tools' }, button('Move earlier', 'left', () => move(L, i, -1, drawWorks, '[data-works]', 'Move earlier'), i === 0), button('Remove', 'bin', () => remove(L, i, drawWorks, w.name || 'Photo'), L.length === 1), button('Move later', 'right', () => move(L, i, 1, drawWorks, '[data-works]', 'Move later'), i === L.length - 1))); })); offer();
 }
 $('[data-add-works]').addEventListener('change', async (e) => {
   const input = e.target, files = [...input.files], label = input.nextElementSibling, on = now, added = [], bad = []; if (!files.length) return; input.disabled = true;
   for (const [i, f] of files.entries()) { label.textContent = files.length > 1 ? `Preparing ${i + 1} of ${files.length}` : 'Preparing'; try { const p = await prepare(f); fresh.set(p.src, p); added.push({ name: '', src: p.src, width: p.width, height: p.height }); } catch (err) { bad.push(err.message); } }
   input.value = ''; input.disabled = false; label.textContent = 'Add photos'; if (now !== on) return;
   if (added.length) { now.works.unshift(...added); drawWorks(); changed(); const first = $('[data-works] input'); first.closest('li').scrollIntoView({ block: 'center' }); }
+  if (added.length) suggest(added);
   if (bad.length) say(bad[0]); else say(added.length > 1 ? `${added.length} photos added at the front.` : 'Photo added at the front.');
 });
 
@@ -100,10 +120,10 @@ function problem() {
   if (new Set(names).size < names.length) return ['Two services have the same name. Change one of them.', '#services']; if (!S.some((s) => s.photo)) return ['At least one service needs a photo.', '#services'];
   if (hoursError()) return [hoursError(), '#hours'];
 }
-discard.addEventListener('click', () => { if (!confirm('Discard every change since the last publish?')) return; now = copy(base); checked = false; fresh.clear(); uploaded.clear(); toast.replaceChildren(); draw(); });
+discard.addEventListener('click', () => { if (!confirm('Discard every change since the last publish?')) return; now = copy(base); checked = false; queue = []; naming.textContent = ''; fresh.clear(); uploaded.clear(); toast.replaceChildren(); draw(); });
 pub.addEventListener('click', async () => {
-  if (busy) return; checked = true; const bad = problem(); if (bad) { drawServices(); drawWorks(); message(bad[0]); const s = $(bad[1]); ($('[aria-invalid="true"]', s) || s).scrollIntoView({ block: 'center' }); $('[aria-invalid="true"]', s)?.focus({ preventScroll: true }); return; }
-  busy = true; toast.replaceChildren(); $('[data-main]').inert = true; pub.disabled = discard.disabled = true; message('Saving your changes.');
+  if (busy) return; checked = true; const bad = problem(); if (!bad && running && !warned) { warned = true; message('Names are still being suggested. Wait a moment, or press Publish again to go without them.'); return; } if (bad) { drawServices(); drawWorks(); message(bad[0]); const s = $(bad[1]); ($('[aria-invalid="true"]', s) || s).scrollIntoView({ block: 'center' }); $('[aria-invalid="true"]', s)?.focus({ preventScroll: true }); return; }
+  busy = true; queue = []; naming.textContent = ''; toast.replaceChildren(); $('[data-main]').inert = true; pub.disabled = discard.disabled = true; message('Saving your changes.');
   for (const s of now.services) { s.name = s.name.trim(); s.price = price(s.price); s.what = s.what.trim(); } for (const w of now.works) w.name = w.name.trim();
   const next = { ...copy(now), updated: new Date().toISOString() }, used = JSON.stringify(next), images = new Map([...fresh].filter(([src]) => used.includes(src)).map(([src, p]) => [src, p.blob]));
   try {
